@@ -4,11 +4,10 @@
 package io.airbyte.integrations.destination.snowflake
 
 import io.airbyte.cdk.AirbyteDestinationRunner
-import net.snowflake.client.log.SLF4JLogger
 
 fun main(args: Array<String>) {
-    // Force the Snowflake JDBC client to use SLF4J so that we can control the output
-    System.setProperty("net.snowflake.jdbc.loggerImpl", SLF4JLogger::class.java.name)
+    // JDBC 4.x still expects this literal selector, even though the implementation moved.
+    System.setProperty("net.snowflake.jdbc.loggerImpl", "net.snowflake.client.log.SLF4JLogger")
 
     AirbyteDestinationRunner.run(*args)
 }
