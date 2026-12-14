@@ -38,7 +38,7 @@ application {
 val hikariCpVersion = "7.0.2"
 val junitVersion = "5.13.4"
 val junitPlatformVersion = "1.13.4"
-val snowflakeJdbcThinVersion = "3.26.1"
+val snowflakeJdbcThinVersion = "4.4.1"
 
 dependencies {
     implementation("net.snowflake:snowflake-jdbc-thin:$snowflakeJdbcThinVersion")
