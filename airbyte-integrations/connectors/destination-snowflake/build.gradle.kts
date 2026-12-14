@@ -23,7 +23,6 @@ application {
             "-XX:NativeMemoryTracking=detail",
             "-XX:+UnlockDiagnosticVMOptions",
             "-XX:GCLockerRetryAllocationCount=100",
-            "-Dnet.snowflake.jdbc.enableBouncyCastle=TRUE",
 //            "-XX:NativeMemoryTracking=detail",
 //            "-Djava.rmi.server.hostname=localhost",
 //            "-Dcom.sun.management.jmxremote=true",
@@ -38,7 +37,7 @@ application {
 val hikariCpVersion = "7.0.2"
 val junitVersion = "5.13.4"
 val junitPlatformVersion = "1.13.4"
-val snowflakeJdbcThinVersion = "3.26.1"
+val snowflakeJdbcThinVersion = "4.4.1"
 
 dependencies {
     implementation("net.snowflake:snowflake-jdbc-thin:$snowflakeJdbcThinVersion")

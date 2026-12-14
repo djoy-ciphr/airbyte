@@ -16,11 +16,10 @@ import java.io.StringWriter
 import java.nio.charset.StandardCharsets
 import java.security.KeyPair
 import java.security.KeyPairGenerator
-import java.security.Security
 import java.util.logging.Level
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
-import net.snowflake.client.jdbc.SnowflakeDriver
+import net.snowflake.client.api.driver.SnowflakeDriver
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo
 import org.bouncycastle.jce.provider.BouncyCastleProvider
 import org.bouncycastle.openssl.PKCS8Generator
@@ -35,42 +34,32 @@ internal class SnowflakeBeanFactoryTest {
 
     @Test
     fun testSnowflakePrivateKeyParserSupportsSnowflakeEncryptedKeyFormat() {
-        val previousProperty = System.setProperty("net.snowflake.jdbc.enableBouncyCastle", "TRUE")
-        try {
-            Security.addProvider(BouncyCastleProvider())
-            val privateKeyFile = File.createTempFile("snowflake-private-key", ".p8")
-            privateKeyFile.deleteOnExit()
-            val privateKeyPassword = "test-private-key-password"
-            privateKeyFile.writeText(
-                generateEncryptedPkcs8PrivateKey(privateKeyPassword),
-                StandardCharsets.UTF_8
+        val privateKeyFile = File.createTempFile("snowflake-private-key", ".p8")
+        privateKeyFile.deleteOnExit()
+        val privateKeyPassword = "test-private-key-password"
+        privateKeyFile.writeText(
+            generateEncryptedPkcs8PrivateKey(privateKeyPassword),
+            StandardCharsets.UTF_8
+        )
+
+        val snowflakeConfiguration =
+            snowflakeConfiguration(
+                authType =
+                    KeyPairAuthConfiguration(
+                        privateKey = privateKeyFile.readText(StandardCharsets.UTF_8),
+                        privateKeyPassword = privateKeyPassword,
+                    )
+            )
+        val factory = SnowflakeBeanFactory()
+
+        val dataSource =
+            factory.snowflakeDataSource(
+                snowflakeConfiguration = snowflakeConfiguration,
+                snowflakePrivateKeyFileName = privateKeyFile.path,
+                airbyteEdition = "OSS",
             )
 
-            val snowflakeConfiguration =
-                snowflakeConfiguration(
-                    authType =
-                        KeyPairAuthConfiguration(
-                            privateKey = privateKeyFile.readText(StandardCharsets.UTF_8),
-                            privateKeyPassword = privateKeyPassword,
-                        )
-                )
-            val factory = SnowflakeBeanFactory()
-
-            val dataSource =
-                factory.snowflakeDataSource(
-                    snowflakeConfiguration = snowflakeConfiguration,
-                    snowflakePrivateKeyFileName = privateKeyFile.path,
-                    airbyteEdition = "OSS",
-                )
-
-            dataSource.close()
-        } finally {
-            if (previousProperty == null) {
-                System.clearProperty("net.snowflake.jdbc.enableBouncyCastle")
-            } else {
-                System.setProperty("net.snowflake.jdbc.enableBouncyCastle", previousProperty)
-            }
-        }
+        dataSource.close()
     }
 
     @ParameterizedTest
@@ -226,7 +215,7 @@ internal class SnowflakeBeanFactoryTest {
         val privateKeyInfo = PrivateKeyInfo.getInstance(keyPair.private.encoded)
         val encryptor =
             JceOpenSSLPKCS8EncryptorBuilder(PKCS8Generator.DES3_CBC)
-                .setProvider(BouncyCastleProvider.PROVIDER_NAME)
+                .setProvider(BouncyCastleProvider())
                 .setPRF(PKCS8Generator.PRF_HMACSHA256)
                 .setPassword(password.toCharArray())
                 .build()
